@@ -1,0 +1,269 @@
+Product Requirements Document (PRD)
+Custom Clothing Order Platform
+1. Introduction
+Purpose
+This document outlines the requirements for a web application that enables a clothing brand (specializing in custom jeans and similar garments) to accept and manage client bookings/orders online. The platform will provide an intuitive interface for customers to request custom pieces, specify deadlines, and track progress, while giving the brand owner a dashboard to manage all orders efficiently.
+Background
+The brand currently relies on manual processes for order intake and client communication. This project aims to automate those workflows, reduce administrative overhead, and create a professional online presence that scales with the business.
+
+2. Project Overview
+Description
+The application is a full‑stack web platform built with:
+
+* Next.js (React framework) – frontend and API routes
+* Clerk – authentication and user management
+* Convex – backend, database, real‑time updates, and serverless functions
+* Tailwind CSS – styling and responsive design
+
+Goals
+
+* Provide a public website that showcases the brand and its services
+* Allow clients to easily submit custom clothing requests with all necessary details (measurements, design preferences, deadlines)
+* Enable clients to create accounts, view their order history, and track order status
+* Give the brand owner a secure admin dashboard to review, update, and manage orders
+* Automate email notifications for key events (order confirmation, status changes)
+* Ensure the platform is fast, secure, and works on all devices
+
+
+3. User Roles
+RoleDescriptionCustomerEnd user who browses the site, creates an account (or signs in), places custom orders, and views their order status.AdminThe brand owner (or authorized personnel) who manages all orders, updates statuses, and views customer information. Admin has exclusive access to the order management dashboard.
+
+4. Functional Requirements
+4.1 Authentication & User Management (Clerk)
+
+* Sign up / Sign in using email, password, or social providers (Google, Facebook, etc.)
+* Email verification and password reset flows
+* Role‑based access control: distinguish between customer and admin roles
+* User profile management: customers can edit their contact information and shipping address
+
+4.2 Landing / Home Page
+
+* Attractive hero section introducing the brand and its custom services
+* Gallery of previous work (images)
+* Call‑to‑action buttons: “Place an Order” and “View My Orders”
+* Brief description of the process
+
+4.3 Order Request Flow
+Customers can start a new order from the landing page or their dashboard. The flow is a multi‑step form (or a single page with clear sections) capturing:
+
+1. Garment Type
+
+Dropdown or card selection: Jeans, Jacket, Shirt, etc. (configurable by admin)
+
+
+2. Measurements
+
+Option to choose a standard size (S, M, L, XL) or enter custom measurements
+Measurement fields: chest, waist, hips, inseam, etc. (dynamic per garment type)
+Help text / link to a measurement guide
+
+
+3. Design Preferences
+
+Fabric type, color, wash, fit (e.g., skinny, straight, bootcut)
+Additional options like pockets, zippers, embroidery, patches
+Free‑text area for special requests
+
+
+4. Deadline
+
+Date picker for desired completion date
+Validation: must be at least 7 days in the future (configurable)
+
+
+5. Reference Images (optional)
+
+Upload up to 5 images (drag‑and‑drop or file picker)
+Files stored via a third‑party service (e.g., UploadThing, Cloudinary) and URLs saved in the database
+
+
+6. Contact / Shipping Information
+
+If the user is logged in, auto‑populate from their profile (editable)
+If guest, collect name, email, phone, and shipping address
+
+
+7. Review & Submit
+
+Summary of all entered information
+Submit button; upon submission the order is saved with status pending
+
+
+
+After submission:
+
+* The customer sees a confirmation page with their order number
+* An email confirmation is sent to the customer (via Resend)
+* The admin receives an email notification about the new order
+
+4.4 Customer Dashboard
+
+* Accessible after login via “My Orders” link
+* Lists all orders placed by the customer, showing:
+
+Order number, garment type, order date, deadline, current status
+
+
+* Clicking an order reveals full details (measurements, preferences, images, admin notes)
+* Ability to edit profile information
+
+4.5 Admin Dashboard
+
+* Protected route accessible only to users with the admin role
+* Displays a table of all orders with filters (status, date range) and sorting
+* Columns: Order ID, Customer Name, Garment Type, Deadline, Status, Actions
+* Clicking an order opens a detail view with:
+
+All submitted information (including images)
+Admin notes (editable)
+Status update dropdown (pending, accepted, in progress, completed, shipped, cancelled)
+Buttons to save changes and/or notify the customer via email
+
+
+* Real‑time updates (via Convex) so the admin sees new orders immediately
+* Ability to search orders by customer name or order ID
+
+4.6 Notifications
+
+* Email templates (using React Email) for:
+
+Order confirmation (customer)
+New order alert (admin)
+Status change (customer)
+
+
+* Emails are sent via Resend from Convex mutations (serverless functions)
+
+4.7 Responsive Design
+
+* The entire UI must be fully responsive, working on mobile, tablet, and desktop
+* Tailwind CSS used for consistent styling and rapid development
+
+
+5. Non‑Functional Requirements
+
+* Performance: Page load times under 2 seconds on average; optimized images and code splitting
+* Security: Authentication handled by Clerk; admin routes protected with role checks; data validation on both client and server; HTTPS enforced
+* Scalability: Convex backend scales automatically; static assets served via Vercel’s CDN
+* Accessibility: Follow WCAG 2.1 AA guidelines where feasible (semantic HTML, ARIA labels, keyboard navigation)
+* Browser Compatibility: Latest versions of Chrome, Firefox, Safari, Edge
+
+
+6. Tech Stack & Justification
+ComponentChoiceRationaleFrontend FrameworkNext.js (App Router)Provides SEO‑friendly pages, API routes, and excellent developer experience. App Router simplifies data fetching and authentication integration.AuthenticationClerkHandles user sign‑up, sign‑in, roles, and session management with minimal code. Includes pre‑built UI components and social login options.Backend & DatabaseConvexOffers a reactive database, serverless functions, and real‑time capabilities out of the box. Perfect for a small team; eliminates the need for separate backend services.StylingTailwind CSSUtility‑first CSS framework that enables rapid UI development and consistent responsive design.EmailResend + React EmailModern email delivery with great developer experience; React Email allows designing templates with React components.File UploadsUploadThing (or Cloudinary)Simple integration with Next.js; provides secure file storage, upload widgets, and CDN delivery. Alternatively, Convex file storage (beta) could be used.HostingVercelBest for Next.js applications; includes CI/CD, preview deployments, and global CDN.Payments(Future) StripeNot included in MVP but can be added later for quotes/invoicing.
+
+7. Data Model (Convex Schema)
+profiles – extends Clerk user data
+typescriptDownloadCopy code{
+  _id: Id<"profiles">,
+  clerkUserId: string,   // Clerk's user ID
+  name: string,
+  email: string,
+  phone: string | null,
+  address: {
+    street: string,
+    city: string,
+    state: string,
+    zip: string,
+    country: string
+  } | null,
+  createdAt: number
+}
+orders
+typescriptDownloadCopy code{
+  _id: Id<"orders">,
+  userId: Id<"profiles">,   // references profiles
+  status: "pending" | "accepted" | "in_progress" | "completed" | "shipped" | "cancelled",
+  garmentType: string,      // e.g., "Jeans"
+  measurements: {
+    standardSize?: string,
+    custom?: Record<string, string>   // key‑value pairs for measurement fields
+  },
+  preferences: {
+    fabric?: string,
+    color?: string,
+    fit?: string,
+    additionalOptions?: string[],
+    specialRequests?: string
+  },
+  deadline: number,        // timestamp
+  images: string[],        // URLs of uploaded images
+  createdAt: number,
+  updatedAt: number,
+  adminNotes?: string      // internal notes
+}
+adminSettings (optional)
+typescriptDownloadCopy code{
+  _id: Id<"adminSettings">,
+  key: string,   // e.g., "minLeadTimeDays"
+  value: any
+}
+Indexes will be created for efficient queries (e.g., orders by userId, by status, by deadline).
+
+8. UI/UX Guidelines
+
+* 
+Design Language: Clean, modern, with the brand’s colors (to be supplied later). Use Tailwind’s default spacing and typography scales.
+
+* 
+Wireframes (High‑Level)
+
+
+Home Page
+
+Header with logo, navigation (Home, Place Order, My Orders, Sign In/Out)
+Hero section with tagline and CTA
+Gallery grid of past work
+Footer with contact info
+
+
+
+Order Form
+
+Progress indicator (if multi‑step)
+Each step clearly labeled; back/next buttons
+Input validation with helpful error messages
+
+
+
+Customer Dashboard
+
+Simple table (cards on mobile) of orders
+Status badges color‑coded (e.g., pending=yellow, in progress=blue, completed=green)
+
+
+
+Admin Dashboard
+
+Similar to customer dashboard but with additional filters and an “Admin” badge
+Order detail modal/side panel with editable fields
+
+
+
+
+* 
+Accessibility: Use semantic HTML, adequate color contrast, and focus states.
+
+
+
+9. Future Enhancements
+
+* Payment Integration – Accept deposits or full payment via Stripe; generate invoices.
+* Pricing Calculator – Dynamic price estimation based on garment type and options.
+* Shipping Integration – Generate shipping labels and tracking.
+* Calendar Integration – Allow customers to book in‑person fittings.
+* Reviews & Ratings – After order completion, customers can leave feedback.
+* Multi‑Item Orders – Enable adding several garments to a single order.
+* Product Catalog Management – Admin can define garment types, options, and pricing.
+* SMS Notifications – Optional text alerts for status updates.
+
+
+10. Success Metrics
+
+* Increase in number of online orders compared to previous manual methods
+* Reduced time between order submission and order confirmation
+* High user satisfaction (measured via simple post‑order survey)
+* Low bounce rate and high form completion rate
+
+
+This PRD serves as a living document and may be updated as the project evolves. Development will follow an agile approach, with the initial MVP focusing on core functionality (authentication, order submission, dashboards, notifications).
